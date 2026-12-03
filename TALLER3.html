@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang='es'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1'>
+
+<title>EL PAVO ELECTROMECÁNICA</title>
+
+<link rel="icon" href="logo banner.jpeg" type="image/png" sizes="32x32">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Segoe UI,Arial;background:#eef2f7}
+
+
+header{
+  background:#1800ad;
+  color:#fff;
+  padding:16px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+header img{
+  position:absolute;
+  left:15px;
+  height: 150px;
+  width:auto;
+  object-fit:contain;
+}
+header h2{
+  margin:0;
+  font-size:24px;
+}
+
+
+#tabs{display:flex;gap:6px;padding:10px;background:#d9e2ec;overflow-x:auto;align-items:center;white-space:nowrap}
+.tab{padding:8px 14px;border-radius:6px;background:#fff;cursor:pointer;display:inline-flex;align-items:center;user-select:none;flex-shrink:0}
+.active{background:#243447;color:#fff}
+
+.actions-right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-shrink:0}
+#new{padding:8px 14px;border-radius:6px;border:none;background:#fff;cursor:pointer;font-weight:bold}
+#new:hover{background:#e2e8f0}
+
+/* Cajas y Contenedores */
+.box{width:95%;max-width:1100px;margin:15px auto;background:#fff;padding:15px;border-radius:10px;box-shadow:0 3px 10px #0002}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input,select,button{padding:10px;font-size:15px;border:1px solid #ccc;border-radius:4px}
+
+/* Tabla Responsiva */
+.table-wrapper{width:100%;overflow-x:auto;margin-top:15px}
+table{width:100%;border-collapse:collapse;min-width:500px}
+th,td{border:1px solid #ddd;padding:8px;text-align:center}
+th{background:#243447;color:#fff}
+tr:nth-child(even){background:#f8f8f8}
+
+/* Botón Eliminar Rojo */
+.btn-delete{background:#ffebee;color:#b22323;border:1px solid #ffcdd2;padding:6px 12px;border-radius:6px;cursor:pointer;font-size:14px;transition:0.2s}
+.btn-delete:hover{background:#ff0501;color:#fff;border-color:#ff0501}
+
+.total{text-align:right;font-size:24px;font-weight:bold;color:#0a7d28;margin-top:15px}
+
+/* Sección de Métodos de Pago */
+.payment-section{margin-top:20px;padding-top:15px;border-top:1px solid #eee;text-align:center}
+.btn-pay{padding:10px 20px;font-weight:bold;cursor:pointer;border-radius:6px;border:1px solid #243447;background:#fff;color:#243447;margin:0 5px;transition:0.2s}
+.btn-pay:hover, .btn-pay.active-pay{background:#243447;color:#fff}
+
+.pay-container{margin-top:15px;display:none;justify-content:center;gap:20px;flex-wrap:wrap;align-items:center}
+
+/* Estilo para imágenes de transferencia */
+.qr-container img{
+  width:100%;
+  max-width:320px;
+  height:auto;
+  border-radius:10px;
+  border:1px solid #cbd5e1;
+  padding:8px;
+  background:#fff;
+  box-shadow:0 4px 12px rgba(0,0,0,0.08);
+  transition:transform 0.2s ease, box-shadow 0.2s ease;
+}
+.qr-container img:hover{
+  transform:scale(1.03);
+  box-shadow:0 6px 16px rgba(0,0,0,0.15);
+}
+
+/* Formulario de Efectivo */
+.cash-box{background:#f8fafc;padding:15px;border-radius:8px;border:1px solid #cbd5e1;display:inline-block;text-align:left}
+.cash-row{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:8px}
+.cash-row label{font-weight:bold;font-size:14px;color:#334155}
+.cash-row input{width:110px;text-align:right;font-weight:bold}
+.change-display{font-size:16px;font-weight:bold;color:#1e293b;margin-top:5px;padding-top:5px;border-top:1px dashed #cbd5e1}
+
+@media(max-width:700px){
+  .row>*{flex:1 1 100%}
+  #cliente{max-width:100% !important}
+  .box{padding:12px;width:96%}
+  header img{height:38px; left:10px;}
+  header h2{font-size:20px;}
+  .qr-container img{max-width:100%;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <img src="logo.png" alt="Logo">
+  <h2>NOTA DE VENTA</h2>
+</header>
+
+<div id="tabs"></div>
+
+<div class="box">
+  <label><b>Cliente</b></label><br>
+  <input id="cliente" placeholder="Nombre del cliente" style='width:100%; max-width:350px;' onkeyup="save()"><br><br>
+
+  <div class="row">
+    <input id="prod" list="lista-prods" placeholder="Buscar o escribir producto..." style="flex:2;">
+    <datalist id="lista-prods"></datalist>
+    <input id="cant" type="number" min="1" placeholder="Cantidad" style="flex:1;">
+    <button onclick='agregar()'>Agregar</button>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr><th>Cantidad</th><th>Producto</th><th>P.Unit.</th><th>Total</th><th></th></tr>
+      </thead>
+      <tbody id="tb"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" style="text-align:right; font-weight:bold;">Mano de obra ($)</td>
+          <td><input id="mo" type="number" min="0" step="any" placeholder="0.00" onkeyup="actualizarMO()" onchange="actualizarMO()" style="width:70px; text-align:center;"></td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="total">TOTAL: $<span id="tot">0.00</span></div>
+
+  <div class="payment-section">
+    <b>Método de Pago:</b><br><br>
+    <button type="button" class="btn-pay" onclick="seleccionarPago('efectivo')">Efectivo</button>
+    <button type="button" class="btn-pay" onclick="seleccionarPago('transferencia')">Transferencia</button>
+
+    <div id="efectivo-box" class="pay-container">
+      <div class="cash-box">
+        <div class="cash-row">
+          <label for="recibido">Monto Recibido ($):</label>
+          <input id="recibido" type="number" min="0" step="any" placeholder="0.00" onkeyup="calcularCambio()" onchange="calcularCambio()">
+        </div>
+        <div class="change-display">
+          Cambio a Devolver: $<span id="vuelto">0.00</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="transferencia-imagenes" class="pay-container qr-container">
+      <img src="pago1.jpeg" alt="Información de Transferencia 1">
+      <img src="pago2.jpeg" alt="Información de Transferencia 2">
+      <img src="pago3.jpeg" alt="Información de Transferencia 3">
+    </div>
+  </div>
+
+</div>
+
+<script>
+const cat=[
+  ["Fusibles",0.50],
+  ["Terminales",0.25],
+  ["Portafusible",2.50],
+  ["Portafusible con fusible",3.00],
+  ["H4",7.00],
+  ["H3",7.00],
+  ["H1",7.00],
+  ["H7",7.00],
+  ["Relay",8.00],
+  ["Socket Relay",3.00],
+  ["Foco bala - uña",1.00],
+  ["Foco",1.50],
+  ["Socket foco",2.50],
+  ["Socket H4",4.00],
+  ["Correa",0.25],
+  ["Minirelay",8.00],
+  ["Flash 24V",15.00],
+  ["Flash 12V",13.00],
+  ["Luces redondas",15.00],
+  ["Luces direccional rectangular",8.00],
+  ["Luces redondas pequeñas",8.00],
+  ["Metro cable",0.60],
+  ["Metro y medio cable",1.00],
+  ["Medio metro",0.30],
+  ["Camara redonda",15.00],
+  ["Camara cuadrada",20.00],
+];
+
+function actualizarDatalist(){
+  const dl = document.getElementById("lista-prods");
+  dl.innerHTML = "";
+  cat.forEach(p => {
+    let opt = document.createElement("option");
+    opt.value = p[0];
+    opt.textContent = `$${p[1].toFixed(2)}`;
+    dl.appendChild(opt);
+  });
+}
+actualizarDatalist();
+
+let notas=JSON.parse(localStorage.getItem("notas")||'[{"cliente":"","mo":0,"items":[]}]'),a=0;
+
+function drawTabs(){
+  tabs.innerHTML="";
+  
+  notas.forEach((n,i)=>{
+    let d=document.createElement("div");
+    d.className="tab"+(i==a?" active":"");
+    d.textContent="Nota "+(i+1);
+    d.onclick=()=>{save();a=i;render()};
+    tabs.appendChild(d);
+  });
+
+  let actionsGroup = document.createElement("div");
+  actionsGroup.className = "actions-right";
+
+  let b=document.createElement("button");
+  b.id="new";
+  b.textContent="+ Nueva";
+  b.onclick=()=>{
+    save();
+    notas.push({cliente:"",mo:0,items:[]});
+    a=notas.length-1;
+    render();
+  };
+  actionsGroup.appendChild(b);
+
+  let delTabBtn = document.createElement("button");
+  delTabBtn.className = "btn-delete";
+  delTabBtn.textContent = "🗑";
+  delTabBtn.title = "Eliminar nota actual";
+  delTabBtn.onclick = () => eliminarNotaActual();
+  actionsGroup.appendChild(delTabBtn);
+
+  tabs.appendChild(actionsGroup);
+}
+
+function eliminarNotaActual(){
+  if(notas.length === 1){
+    notas = [{cliente:"", mo:0, items:[]}];
+    a = 0;
+  } else {
+    notas.splice(a, 1);
+    if(a >= notas.length) a = notas.length - 1;
+  }
+  render();
+}
+
+function save(){
+  let n=notas[a];
+  if(n){
+    n.cliente=cliente.value;
+    n.mo=parseFloat(mo.value)||0;
+  }
+}
+
+function actualizarMO(){
+  notas[a].mo = parseFloat(mo.value) || 0;
+  recalcularTotal();
+  localStorage.setItem("notas",JSON.stringify(notas));
+}
+
+function recalcularTotal(){
+  let n = notas[a];
+  let t = parseFloat(n.mo) || 0;
+  n.items.forEach(it => {
+    t += it.c * it.pu;
+  });
+  tot.textContent = t.toFixed(2);
+  calcularCambio();
+}
+
+function agregar(){
+  let c = +cant.value;
+  let nombreProd = prod.value.trim();
+  if(!c || !nombreProd) return;
+  
+  let p = cat.find(x => x[0].toLowerCase() === nombreProd.toLowerCase());
+  
+  if(!p){
+    let precioInput = prompt(`El producto "${nombreProd}" no existe.\nIngresa el precio unitario ($):`);
+    if(precioInput === null) return;
+    
+    let precio = parseFloat(precioInput);
+    if(isNaN(precio) || precio <= 0){
+      alert("Precio inválido.");
+      return;
+    }
+    
+    p = [nombreProd, precio];
+    cat.push(p);
+    actualizarDatalist();
+  }
+  
+  notas[a].items.push({n: p[0], pu: p[1], c});
+  cant.value = "";
+  prod.value = "";
+  render();
+}
+
+function del(i){notas[a].items.splice(i,1);render()}
+function edit(i,v){v=Math.max(1,+v||1);notas[a].items[i].c=v;render()}
+
+function seleccionarPago(metodo){
+  const imgCont = document.getElementById("transferencia-imagenes");
+  const efexCont = document.getElementById("efectivo-box");
+  
+  if(metodo === 'transferencia'){
+    imgCont.style.display = "flex";
+    efexCont.style.display = "none";
+  } else if(metodo === 'efectivo') {
+    imgCont.style.display = "none";
+    efexCont.style.display = "flex";
+    document.getElementById("recibido").focus();
+  }
+}
+
+function resetearPago(){
+  const imgCont = document.getElementById("transferencia-imagenes");
+  const efexCont = document.getElementById("efectivo-box");
+  if(imgCont) imgCont.style.display = "none";
+  if(efexCont) efexCont.style.display = "none";
+  
+  let rec = document.getElementById("recibido");
+  if(rec) rec.value = "";
+  
+  let vuel = document.getElementById("vuelto");
+  if(vuel){
+    vuel.textContent = "0.00";
+    vuel.style.color = "#1e293b";
+  }
+}
+
+function calcularCambio(){
+  let totalPagar = parseFloat(tot.textContent) || 0;
+  let montoRecibido = parseFloat(document.getElementById("recibido").value) || 0;
+  let vueltoSpan = document.getElementById("vuelto");
+  
+  if(montoRecibido > 0){
+    let cambio = montoRecibido - totalPagar;
+    if(cambio >= 0){
+      vueltoSpan.textContent = cambio.toFixed(2);
+      vueltoSpan.style.color = "#0a7d28";
+    } else {
+      vueltoSpan.textContent = "Faltan $" + Math.abs(cambio).toFixed(2);
+      vueltoSpan.style.color = "#c62828";
+    }
+  } else {
+    vueltoSpan.textContent = "0.00";
+    vueltoSpan.style.color = "#1e293b";
+  }
+}
+
+function render(){
+  drawTabs();
+  resetearPago();
+  
+  let n=notas[a];
+  cliente.value=n.cliente;
+  
+  mo.value = (n.mo && n.mo > 0) ? n.mo : "";
+  
+  tb.innerHTML="";
+  n.items.forEach((it,i)=>{
+    let st=it.c*it.pu;
+    tb.innerHTML+=`<tr>
+      <td><input type=number min=1 value="${it.c}" onchange="edit(${i},this.value)" style="width:60px"></td>
+      <td>${it.n}</td>
+      <td>$${it.pu.toFixed(2)}</td>
+      <td>$${st.toFixed(2)}</td>
+      <td><button class="btn-delete" onclick="del(${i})">🗑</button></td>
+    </tr>`;
+  });
+  
+  recalcularTotal();
+  localStorage.setItem("notas",JSON.stringify(notas));
+}
+
+render();
+</script>
+</body>
+</html>
